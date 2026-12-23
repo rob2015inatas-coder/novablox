@@ -1,0 +1,6 @@
+{
+  "name": "NovaBlox 3D - Next-Gen Sandbox Gaming",
+  "description": "The next-generation 3D sandbox gaming platform featuring instant multiplayer play, parkour obbies, laser arenas, tycoons, 3D avatar customizer, and live world builder studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

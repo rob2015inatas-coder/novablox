@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "DailyLeaderboardEntry": {
+      "title": "DailyLeaderboardEntry",
+      "description": "Public daily B$ earned leaderboard entry for a single player on a specific YYYY-MM-DD date. Contains zero PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this leaderboard entry.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar day key in YYYY-MM-DD format matching the parent collection path.",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public in-game avatar name displayed on the leaderboard.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "membershipTier": {
+          "type": "string",
+          "description": "Player membership tier used for badge styling.",
+          "enum": ["standard", "premium", "supreme"]
+        },
+        "avatarSkinColor": {
+          "type": "string",
+          "description": "Hex color of the player avatar skin for compact icon preview.",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "avatarTorsoColor": {
+          "type": "string",
+          "description": "Hex color of the player avatar torso for compact icon preview.",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "earnedToday": {
+          "type": "number",
+          "description": "Total positive B$ earned by the player during dateKey (spending does not subtract)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this daily entry was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this daily entry was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "displayName",
+        "membershipTier",
+        "avatarSkinColor",
+        "avatarTorsoColor",
+        "earnedToday",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/dailyLeaderboard/{dateKey}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/DailyLeaderboardEntry"
+      },
+      "description": "Daily global leaderboard rankings of the most B$ earned per player for a given YYYY-MM-DD date."
+    }
+  }
+}

@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidDailyLeaderboardEntry(data, dateKey) {
+      return data.keys().hasAll([
+          'userId',
+          'dateKey',
+          'displayName',
+          'membershipTier',
+          'avatarSkinColor',
+          'avatarTorsoColor',
+          'earnedToday',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'dateKey',
+          'displayName',
+          'membershipTier',
+          'avatarSkinColor',
+          'avatarTorsoColor',
+          'earnedToday',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.dateKey is string
+        && isValidDateKey(data.dateKey)
+        && data.dateKey == dateKey
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.membershipTier is string
+        && data.membershipTier in ['standard', 'premium', 'supreme']
+        && isValidHexColor(data.avatarSkinColor)
+        && isValidHexColor(data.avatarTorsoColor)
+        && (data.earnedToday is int || data.earnedToday is float)
+        && data.earnedToday >= 0
+        && data.earnedToday <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Public (non-PII) global daily B$ earned leaderboard
+    match /dailyLeaderboard/{dateKey}/entries/{entryId} {
+      allow get: if isSignedIn()
+        && isValidDateKey(dateKey)
+        && isValidId(entryId);
+
+      // Explicitly scoped to the dateKey partition matching the parent path wildcard
+      allow list: if isSignedIn()
+        && resource.data.dateKey == dateKey;
+
+      allow create: if isVerifiedUser()
+        && isValidDateKey(dateKey)
+        && isValidId(entryId)
+        && entryId == request.auth.uid
+        && isValidDailyLeaderboardEntry(incoming(), dateKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidDateKey(dateKey)
+        && isValidId(entryId)
+        && entryId == request.auth.uid
+        && isValidDailyLeaderboardEntry(incoming(), dateKey)
+        && incoming().userId == existing().userId
+        && incoming().dateKey == existing().dateKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().earnedToday >= existing().earnedToday
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'membershipTier',
+          'avatarSkinColor',
+          'avatarTorsoColor',
+          'earnedToday',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
